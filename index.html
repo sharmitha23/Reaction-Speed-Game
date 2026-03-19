@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Reaction Speed Game</title>
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Poppins', sans-serif;
+      color: white;
+      overflow: hidden;
+      background: linear-gradient(-45deg, #0f172a, #1e293b, #0ea5e9, #9333ea);
+      background-size: 400% 400%;
+      animation: gradientBG 10s ease infinite;
+    }
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      backdrop-filter: blur(20px);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 40px;
+      border-radius: 25px;
+      text-align: center;
+      box-shadow: 0 0 50px rgba(0,0,0,0.6);
+      width: 320px;
+      animation: fadeIn 1s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    select {
+      margin-top: 10px;
+      padding: 8px;
+      border-radius: 8px;
+      border: none;
+    }
+
+    #box {
+      width: 180px;
+      height: 180px;
+      margin: 25px auto;
+      border-radius: 20px;
+      display: none;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.3s;
+    }
+
+    #box:active {
+      transform: scale(0.9);
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(45deg, #22c55e, #4ade80);
+      color: black;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+    }
+
+    #status {
+      margin-top: 10px;
+      opacity: 0.9;
+    }
+
+    #result {
+      margin-top: 15px;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>⚡ Reaction Master</h1>
+
+  <select id="difficulty">
+    <option value="easy">Easy</option>
+    <option value="medium">Medium</option>
+    <option value="hard">Hard</option>
+  </select>
+
+  <p id="status">Click start and wait...</p>
+
+  <button onclick="startGame()">Start</button>
+
+  <div id="box"></div>
+
+  <p id="result"></p>
+</div>
+
+<script>
+let startTime;
+let waiting = false;
+let timeoutID;
+
+let attempts = 0;
+let totalTime = 0;
+let bestScore = localStorage.getItem("bestScore") || null;
+
+const box = document.getElementById("box");
+const statusText = document.getElementById("status");
+const resultText = document.getElementById("result");
+const button = document.querySelector("button");
+const difficulty = document.getElementById("difficulty");
+
+// Show best initially
+if (bestScore) {
+  resultText.innerHTML = "🏆 Best: " + bestScore + " ms";
+}
+
+// Aesthetic color palette
+function getRandomColor() {
+  const colors = [
+    "#22c55e", "#3b82f6", "#f59e0b",
+    "#ef4444", "#a855f7", "#14b8a6",
+    "#ec4899", "#eab308"
+  ];
+  return colors[Math.floor(Math.random() * colors.length)];
+}
+
+// Difficulty logic
+function getDelay() {
+  let mode = difficulty.value;
+
+  if (mode === "easy") return Math.random() * 3000 + 1500;
+  if (mode === "medium") return Math.random() * 2000 + 1000;
+  if (mode === "hard") return Math.random() * 1000 + 500;
+}
+
+function startGame() {
+  box.style.display = "none";
+
+  statusText.innerText = "Wait for color...";
+  waiting = true;
+
+  let delay = getDelay();
+
+  timeoutID = setTimeout(() => {
+    let color = getRandomColor();
+
+    box.style.display = "block";
+    box.style.background = color;
+    box.style.boxShadow = "0 0 40px " + color;
+
+    startTime = new Date().getTime();
+    waiting = false;
+
+    statusText.innerText = "CLICK NOW!";
+  }, delay);
+}
+
+// Too early
+document.addEventListener("click", function(e) {
+  if (waiting && e.target !== box && e.target !== button) {
+    clearTimeout(timeoutID);
+    statusText.innerText = "❌ Too early!";
+    box.style.display = "none";
+    waiting = false;
+  }
+});
+
+// Correct click
+box.addEventListener("click", function(e) {
+  e.stopPropagation();
+
+  let endTime = new Date().getTime();
+  let reactionTime = endTime - startTime;
+
+  attempts++;
+  totalTime += reactionTime;
+  let avg = Math.round(totalTime / attempts);
+
+  if (!bestScore || reactionTime < bestScore) {
+    bestScore = reactionTime;
+    localStorage.setItem("bestScore", bestScore);
+  }
+
+  resultText.innerHTML = `
+    ⚡ Time: <b>${reactionTime} ms</b><br>
+    📊 Avg: ${avg} ms (${attempts} tries)<br>
+    🏆 Best: ${bestScore} ms
+  `;
+
+  statusText.innerText = "Click start to try again";
+  box.style.display = "none";
+});
+</script>
+
+</body>
+</html>
